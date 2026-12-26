@@ -58,14 +58,14 @@ class RemoteCycleRepository(
 
     override fun saveProfile(profile: UserProfile) {
         _profile.value = profile
-        // TODO: Kalau nanti sudah ada endpoint PATCH /users/me di Express, hit di sini
+
     }
 
     private fun fetchPeriods(onDone: (() -> Unit)? = null) {
         withToken { token ->
             val req = object : JsonObjectRequest(
                 Request.Method.GET,
-                "$baseUrl/periods",
+                "$baseUrl/tracking/periods",
                 null,
                 { response ->
                     val data = response.optJSONArray("data") ?: JSONArray()
@@ -96,7 +96,7 @@ class RemoteCycleRepository(
             }
             val req = object : JsonObjectRequest(
                 Request.Method.POST,
-                "$baseUrl/periods/start",
+                "$baseUrl/tracking/periods/start",
                 body,
                 { response ->
                     val item = response.optJSONObject("data")
@@ -127,7 +127,7 @@ class RemoteCycleRepository(
             }
             val req = object : JsonObjectRequest(
                 Request.Method.POST,
-                "$baseUrl/periods/end",
+                "$baseUrl/tracking/periods/end",
                 body,
                 { response ->
                     val item = response.optJSONObject("data")
@@ -156,7 +156,7 @@ class RemoteCycleRepository(
         withToken { token ->
             val req = object : JsonObjectRequest(
                 Request.Method.GET,
-                "$baseUrl/daily-logs",
+                "$baseUrl/tracking/daily-logs",
                 null,
                 { response ->
                     val data = response.optJSONArray("data") ?: JSONArray()

@@ -11,7 +11,9 @@ val localProperties = Properties().apply {
         file.inputStream().use { load(it) }
     }
 }
-val baseUrl: String = localProperties.getProperty("BASE_URL") ?: "http://10.0.2.2:3000/api"
+
+val baseUrl: String = localProperties.getProperty("BASE_URL");
+val webClientId: String = localProperties.getProperty("WEB_CLIENT_ID") ?: ""
 
 android {
     namespace = "id.ac.binus.bloommts"
@@ -28,6 +30,7 @@ android {
         versionCode = 1
         versionName = "1.0"
         buildConfigField("String", "BASE_URL", "\"$baseUrl\"")
+        buildConfigField("String", "WEB_CLIENT_ID", "\"$webClientId\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -74,4 +77,8 @@ dependencies {
     implementation("com.android.volley:volley:1.2.1")
     implementation(platform("com.google.firebase:firebase-bom:33.10.0"))
     implementation("com.google.firebase:firebase-auth")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 }
