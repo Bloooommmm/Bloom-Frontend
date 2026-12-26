@@ -19,6 +19,8 @@ data class TodayUiState(
     val today: LocalDate = LocalDate.now(),
     val dayStatus: DayStatus = DayStatus.NONE,
     val cycleInfo: CycleInfo? = null,
+    val lastPeriodStart: LocalDate? = null,
+    val ongoing: id.ac.binus.bloommts.data.model.PeriodRecord? = null,
     val todayLog: DailyLog? = null
 )
 
@@ -49,6 +51,8 @@ class TodayViewModel(
                     periods = periods,
                     usualPeriodLength = usualPeriodLength
                 ),
+                lastPeriodStart = profile?.lastPeriodStart,
+                ongoing = periods.firstOrNull { it.endDate == null },
                 todayLog = logs[today]
             )
         }.stateIn(
@@ -57,12 +61,8 @@ class TodayViewModel(
             initialValue = TodayUiState()
         )
 
-    fun startPeriod(date: LocalDate = LocalDate.now()) {
-        repository.startPeriod(date)
-    }
-
-    fun endPeriod(date: LocalDate = LocalDate.now()) {
-        repository.endPeriod(date)
+    fun savePeriod(start: LocalDate, end: LocalDate?, id: String?) {
+        repository.savePeriod(start, end, id)
     }
 
     fun saveLog(log: DailyLog) {
