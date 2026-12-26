@@ -28,6 +28,9 @@ class ApiModelsTest {
             .put("description", "Summary").put("sourceUrl", "https://example.org/")
         assertEquals(LearnArticle("1", "Title", "Summary", LearnCategory.MY_CYCLE,
             "Heading\nBody", "https://example.org/"), data.lesson())
+        assertEquals("https://example.org/image.png",
+            data.put("imageUrl", "https://example.org/image.png").lesson().imageUrl)
+        assertNull(data.put("imageUrl", "file:///private").lesson().imageUrl)
         val old = data.put("description", JSONObject.NULL).put("category", "UNKNOWN")
             .put("sourceUrl", "javascript:alert(1)").lesson()
         assertEquals("Heading", old.description)

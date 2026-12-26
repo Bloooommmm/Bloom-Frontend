@@ -22,7 +22,7 @@ Google sign-in establishes a Firebase session. Bloom sends the Firebase ID token
 | Personalization and Me | GET, PATCH `users/me` | `MsUser` holds the nickname, period history answer, optional initial start date and usual duration. Firebase supplies the identity. |
 | Today and Calendar | GET, POST `tracking/periods`, PATCH, DELETE `tracking/periods/{id}` | `TrPeriod` holds start and optional end dates. Use the original ID even when changing the start date. |
 | Calendar and Today check-in | GET, PUT `tracking/daily-logs`, DELETE `tracking/daily-logs/{date}` | `daily_logs` holds flow, moods, symptoms and note per user and date. Deleting a period keeps daily logs. |
-| Learn | GET `lessons` | `MsLesson` supplies category, title, description, content and optional HTTPS reference. Only editors can change lessons. |
+| Learn | GET `lessons` | `MsLesson` supplies category, title, description, content and optional HTTPS reference and banner image. Only editors can change lessons. |
 
 The initial start date is a profile answer. Bloom does not infer a recorded period or an end date from that answer. Cycle averages, predictions and calendar highlighting use the recorded periods. Article searches and filters run on the device.
 

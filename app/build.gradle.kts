@@ -84,6 +84,8 @@ dependencies {
     implementation("com.google.android.gms:play-services-auth:21.4.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
     testImplementation("org.json:json:20180813")
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))

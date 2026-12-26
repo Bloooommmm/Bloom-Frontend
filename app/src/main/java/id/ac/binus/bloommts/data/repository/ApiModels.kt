@@ -59,6 +59,9 @@ internal fun JSONObject.lesson(): LearnArticle {
     val description = optString("description").takeUnless { isNull("description") || it.isBlank() }
     val summary = description ?: if ('\n' in text) text.substringBefore('\n') else getString("title")
     val body = if (description != null) text else text.substringAfter('\n', text).trim()
-    val source = optString("sourceUrl").takeIf { it.startsWith("https://", ignoreCase = true) }.orEmpty()
-    return LearnArticle(getString("id"), getString("title"), summary, category, body, source)
+    fun httpsLink(key: String) = optString(key).takeIf { it.startsWith("https://", ignoreCase = true) }
+    return LearnArticle(
+        getString("id"), getString("title"), summary, category, body,
+        sourceUrl = httpsLink("sourceUrl").orEmpty(), imageUrl = httpsLink("imageUrl")
+    )
 }
