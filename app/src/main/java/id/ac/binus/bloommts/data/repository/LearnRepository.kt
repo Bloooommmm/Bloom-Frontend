@@ -14,6 +14,8 @@ interface LearnRepository {
 class LocalLearnRepository(
     private val articles: List<LearnArticle> = LearnContent.articles
 ) : LearnRepository {
+    private val whitespaceRegex = Regex("\\s+")
+
     override fun getAllArticles(): List<LearnArticle> {
         return articles
     }
@@ -31,7 +33,7 @@ class LocalLearnRepository(
     }
 
     override fun searchArticles(query: String): List<LearnArticle> {
-        val keyword = query.trim()
+        val keyword = query.trim().replace(whitespaceRegex, " ")
 
         if (keyword.isEmpty()) {
             return articles
@@ -41,10 +43,12 @@ class LocalLearnRepository(
             article.title.contains(
                 keyword,
                 ignoreCase = true
-            ) || article.description.contains(
-                keyword,
-                ignoreCase = true
-            )
+            ) || article.content
+                .replace(whitespaceRegex, " ")
+                .contains(
+                    keyword,
+                    ignoreCase = true
+                )
         }
     }
 

@@ -25,7 +25,6 @@ import id.ac.binus.bloommts.ui.theme.Border
 import id.ac.binus.bloommts.ui.theme.MintDark
 import id.ac.binus.bloommts.ui.theme.Surface
 import id.ac.binus.bloommts.ui.theme.TextPrimary
-import id.ac.binus.bloommts.ui.theme.TextSecondary
 
 @Composable
 fun ArticleCard(
@@ -48,7 +47,7 @@ fun ArticleCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -70,20 +69,12 @@ fun ArticleCard(
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
-
-                Text(
-                    text = article.description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
 
             ArticleImage(
                 imageUrl = article.imageUrl,
                 category = article.category,
-                modifier = Modifier.size(100.dp),
+                modifier = Modifier.size(88.dp),
                 cornerRadius = 16.dp,
                 iconSize = 32.dp
             )

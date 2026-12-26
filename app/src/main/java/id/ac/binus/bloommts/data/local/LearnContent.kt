@@ -10,7 +10,6 @@ object LearnContent {
         LearnArticle(
             id = "first-period-preparation",
             title = "Getting Ready for Your First Period",
-            description = "Learn what to expect and how to prepare yourself.",
             category = LearnCategory.PERIOD_BASICS,
             content = """
                 Your first period is a natural part of growing up.
@@ -32,7 +31,6 @@ object LearnContent {
         LearnArticle(
             id = "period-at-school",
             title = "What If My Period Starts at School?",
-            description = "Simple steps to help you feel prepared at school.",
             category = LearnCategory.PERIOD_BASICS,
             content = """
                 Take a moment to breathe and find a restroom.
@@ -51,7 +49,6 @@ object LearnContent {
         LearnArticle(
             id = "understanding-period-cramps",
             title = "Understanding Period Cramps",
-            description = "Learn about period discomfort and self-care.",
             category = LearnCategory.BODY_FEELINGS,
             content = """
                 Period cramps can happen around the start of

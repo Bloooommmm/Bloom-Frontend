@@ -165,12 +165,6 @@ private fun ArticleContent(
             color = TextPrimary
         )
 
-        Text(
-            text = article.description,
-            style = MaterialTheme.typography.bodyLarge,
-            color = TextSecondary
-        )
-
         HorizontalDivider(
             color = Border,
             thickness = 1.dp
