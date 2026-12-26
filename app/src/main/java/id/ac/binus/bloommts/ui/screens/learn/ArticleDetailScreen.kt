@@ -101,7 +101,7 @@ private fun ArticleTopBar(
         }
 
         Text(
-            text = "Article",
+            text = "Learn",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = TextPrimary
@@ -176,6 +176,8 @@ private fun ArticleContent(
             lineHeight = 26.sp,
             color = TextPrimary
         )
+
+        if (article.sourceUrl.isBlank()) return@Column
 
         HorizontalDivider(
             color = Border,

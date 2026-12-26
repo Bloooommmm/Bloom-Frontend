@@ -3,7 +3,7 @@ package id.ac.binus.bloommts.data.local
 import id.ac.binus.bloommts.data.model.LearnArticle
 import id.ac.binus.bloommts.data.model.LearnCategory
 
-// Temporary file until backend is ready
+// Bundled fallback when lessons cannot be loaded.
 
 object LearnContent {
     val articles: List<LearnArticle> = listOf(
@@ -25,7 +25,7 @@ object LearnContent {
                 period differently.
             """.trimIndent(),
             sourceUrl = "https://www.nhs.uk/conditions/periods/starting-periods/",
-            imageUrl = "https://images.unsplash.com/photo-1517842645767-c639042777db?w=1200&q=80"
+            imageUrl = "https://bloom-be.yanzz.dev/assets/lessons/article_first_period_banner.png"
         ),
 
         LearnArticle(
