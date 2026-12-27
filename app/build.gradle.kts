@@ -13,7 +13,10 @@ val localProperties = Properties().apply {
     }
 }
 
-val baseUrl: String = localProperties.getProperty("BASE_URL");
+val baseUrl: String = localProperties.getProperty("BASE_URL")
+    ?: System.getenv("BASE_URL")
+    ?: ""
+
 val webClientId: String = localProperties.getProperty("WEB_CLIENT_ID") ?: ""
 
 android {
