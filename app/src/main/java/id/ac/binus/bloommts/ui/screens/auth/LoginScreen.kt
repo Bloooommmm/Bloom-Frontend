@@ -1,6 +1,7 @@
 package id.ac.binus.bloommts.ui.screens.auth
 
 import android.content.Context
+import android.content.Intent
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.Image
@@ -47,21 +48,26 @@ import id.ac.binus.bloommts.ui.theme.Border
 import id.ac.binus.bloommts.ui.theme.Surface
 import id.ac.binus.bloommts.ui.theme.TextPrimary
 import id.ac.binus.bloommts.ui.theme.TextSecondary
+import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(
     onLoginClick: () -> Unit,
+    error: String? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var isLoading by remember { mutableStateOf(false) }
 
-    val defaultWebClientId = stringResource(id = R.string.default_web_client_id)
-    val webClientId = remember(defaultWebClientId) {
-        BuildConfig.WEB_CLIENT_ID.ifBlank { defaultWebClientId }
+    val webClientId = stringResource(id = R.string.default_web_client_id)
+
+    LaunchedEffect(error) {
+        error?.let {
+            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+        }
     }
 
     Column(
@@ -230,23 +236,23 @@ private fun performGoogleSignIn(
                                 }
                             } ?: onSuccess()
                         } else {
-                            val msg = task.exception?.localizedMessage ?: "Firebase login gagal"
+                            val msg = task.exception?.localizedMessage ?: "Failed to login"
                             Log.e("LoginScreen", msg)
                             onError(msg)
                         }
                     }
             } else {
-                onError("Tipe kredensial tidak dikenali")
+                onError("Credential isn't recognized")
             }
         } catch (e: GoogleIdTokenParsingException) {
             Log.e("LoginScreen", "Token error: ${e.message}", e)
-            onError("Gagal memproses token Google")
+            onError("Fail to procced token")
         } catch (e: GetCredentialException) {
-            Log.e("LoginScreen", "Google sign-in gagal: ${e.message}", e)
-            onError("Sign-in dibatalkan atau gagal")
+            Log.e("LoginScreen", "Google sign-in fail: ${e.message}", e)
+            onError("Sign-in canceled or failed")
         } catch (e: Exception) {
             Log.e("LoginScreen", "Error: ${e.message}", e)
-            onError("Terjadi kesalahan saat login")
+            onError("An error occured when login")
         }
     }
 }

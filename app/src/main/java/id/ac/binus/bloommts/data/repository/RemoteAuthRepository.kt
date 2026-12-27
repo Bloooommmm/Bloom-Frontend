@@ -21,7 +21,7 @@ class RemoteAuthRepository(
     ) {
         val req = object : JsonObjectRequest(
             Request.Method.GET,
-            "$baseUrl/auth/me",
+            "$baseUrl/api/users/me",
             JSONObject(),
             { response -> onSuccess(response) },
             { error ->
