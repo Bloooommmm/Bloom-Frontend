@@ -1,7 +1,7 @@
 package id.ac.binus.bloommts.data.repository
 
 import id.ac.binus.bloommts.data.client.ApiError
-import id.ac.binus.bloommts.data.client.BloomApi
+import id.ac.binus.bloommts.data.client.VolleyClient
 import id.ac.binus.bloommts.data.model.*
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
@@ -26,7 +26,8 @@ interface CycleRepository {
 }
 
 class RemoteCycleRepository(
-    private val api: BloomApi,
+    private val client: VolleyClient,
+    private val token: suspend (Boolean) -> String,
     private val scope: CoroutineScope
 ) : CycleRepository {
     private val current = MutableStateFlow<UserProfile?>(null)
@@ -42,15 +43,15 @@ class RemoteCycleRepository(
 
     suspend fun load() = coroutineScope {
         // GET me establishes the database identity before any tracking requests.
-        val user = api.request("users/me").getJSONObject("data").profile()
-        val history = async { api.request("tracking/periods").getJSONArray("data").objects().map { it.period() } }
-        val logs = api.request("tracking/daily-logs").getJSONArray("data").objects().map { it.log() }
+        val user = client.request("users/me", token = token).getJSONObject("data").profile()
+        val history = async { client.request("tracking/periods", token = token).getJSONArray("data").objects().map { it.period() } }
+        val logs = client.request("tracking/daily-logs", token = token).getJSONArray("data").objects().map { it.log() }
         records.value = history.await()
         daily.value = logs.associateBy { it.date }
         current.value = user
         scope.launch {
             try {
-                val articles = api.request("lessons").getJSONArray("data").objects().map { it.lesson() }
+                val articles = client.request("lessons", token = token).getJSONArray("data").objects().map { it.lesson() }
                 if (articles.isNotEmpty()) lessons.value = LocalLearnRepository(articles)
             } catch (e: CancellationException) {
                 throw e
@@ -88,30 +89,30 @@ class RemoteCycleRepository(
     fun dismissError() { failure.value = null; retry = null }
 
     override fun saveProfile(profile: UserProfile) = save {
-        current.value = api.request("users/me", "PATCH", profile.payload()).getJSONObject("data").profile()
+        current.value = client.request("users/me", "PATCH", profile.payload(), token).getJSONObject("data").profile()
     }
 
     override fun savePeriod(start: LocalDate, end: LocalDate?, id: String?) = save {
         val path = "tracking/periods"
         val payload = JSONObject().put("startDate", start.toString()).put("endDate", end?.toString() ?: JSONObject.NULL)
-        val result = if (id == null) api.request(path, "POST", payload)
-            else api.request("$path/$id", "PATCH", payload)
+        val result = if (id == null) client.request(path, "POST", payload, token)
+            else client.request("$path/$id", "PATCH", payload, token)
         val record = result.getJSONObject("data").period()
         records.value = records.value.filterNot { it.id == record.id } + record
     }
 
     override fun deletePeriod(id: String) = save {
-        api.request("tracking/periods/$id", "DELETE")
+        client.request("tracking/periods/$id", "DELETE", token = token)
         records.value = records.value.filterNot { it.id == id }
     }
 
     override fun deleteLog(date: LocalDate) = save {
-        api.request("tracking/daily-logs/$date", "DELETE")
+        client.request("tracking/daily-logs/$date", "DELETE", token = token)
         daily.value = daily.value - date
     }
 
     override fun saveLog(log: DailyLog) = save {
-        val saved = api.request("tracking/daily-logs", "PUT", log.payload()).getJSONObject("data").log()
+        val saved = client.request("tracking/daily-logs", "PUT", log.payload(), token).getJSONObject("data").log()
         daily.value = daily.value + (saved.date to saved)
     }
 }
