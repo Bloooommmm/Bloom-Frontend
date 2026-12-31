@@ -7,11 +7,17 @@ plugins {
 }
 
 val localProperties = Properties().apply {
-    val file = rootProject.file("local.properties")
-    if (file.exists()) {
-        file.inputStream().use { load(it) }
+    val propertiesFile = rootProject.file("local.properties")
+
+    if (propertiesFile.exists()) {
+        propertiesFile.inputStream().use { load(it) }
     }
 }
+
+val useLocalBackend = localProperties
+    .getProperty("USE_LOCAL_BACKEND")
+    .toBoolean()
+
 
 val baseUrl: String = localProperties.getProperty("BASE_URL")
     ?: System.getenv("BASE_URL")
@@ -38,9 +44,18 @@ android {
 
     buildTypes {
         debug {
-            if (providers.gradleProperty("bloomE2E").orNull == "true") {
-                buildConfigField("String", "BLOOM_API_BASE_URL", "\"http://127.0.0.1:3000\"")
+            val isE2E = providers.gradleProperty("bloomE2E")
+                .orNull
+                .toBoolean()
+
+            if (useLocalBackend || isE2E) {
+                buildConfigField(
+                    "String",
+                    "BLOOM_API_BASE_URL",
+                    "\"http://127.0.0.1:3000\""
+                )
             }
+
             val debugKey = System.getenv("BLOOM_CI_DEBUG_KEY")
             if (!debugKey.isNullOrBlank()) {
                 signingConfig = signingConfigs.create("ciDebug") {
