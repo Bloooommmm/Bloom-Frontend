@@ -1,10 +1,11 @@
 package id.ac.binus.bloommts.ui.screens.auth
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
-import id.ac.binus.bloommts.data.client.BloomApi
+import id.ac.binus.bloommts.data.client.VolleyClient
 import id.ac.binus.bloommts.data.repository.RemoteCycleRepository
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,7 +18,7 @@ sealed interface Session {
     data class Ready(val repository: RemoteCycleRepository) : Session
 }
 
-class SessionViewModel : ViewModel() {
+class SessionViewModel(application: Application) : AndroidViewModel(application) {
     private val auth = FirebaseAuth.getInstance()
     private var accountScope: CoroutineScope? = null
     val session = MutableStateFlow<Session>(Session.Login())
@@ -38,11 +39,12 @@ class SessionViewModel : ViewModel() {
                     auth.signInWithCredential(GoogleAuthProvider.getCredential(googleToken, null)).await()
                 }
                 val user = requireNotNull(auth.currentUser)
-                val api = BloomApi { refresh ->
+                val client = VolleyClient.getInstance(getApplication())
+                val token: suspend (Boolean) -> String = { refresh ->
                     check(auth.currentUser?.uid == user.uid)
                     requireNotNull(user.getIdToken(refresh).await().token)
                 }
-                val repository = RemoteCycleRepository(api, scope)
+                val repository = RemoteCycleRepository(client, token, scope)
                 repository.load()
                 ensureActive()
                 session.value = Session.Ready(repository)
