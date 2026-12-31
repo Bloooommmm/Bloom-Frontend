@@ -1,9 +1,16 @@
 package id.ac.binus.bloommts.data.repository
 
-import id.ac.binus.bloommts.data.model.*
-import java.time.LocalDate
+import id.ac.binus.bloommts.data.model.DailyLog
+import id.ac.binus.bloommts.data.model.Flow
+import id.ac.binus.bloommts.data.model.LearnArticle
+import id.ac.binus.bloommts.data.model.LearnCategory
+import id.ac.binus.bloommts.data.model.Mood
+import id.ac.binus.bloommts.data.model.PeriodRecord
+import id.ac.binus.bloommts.data.model.Symptom
+import id.ac.binus.bloommts.data.model.UserProfile
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.LocalDate
 
 private fun JSONObject.date(key: String) = LocalDate.parse(getString(key).take(10))
 
@@ -49,19 +56,30 @@ internal fun DailyLog.payload() = JSONObject()
 
 internal fun JSONObject.lesson(): LearnArticle {
     val slug = getString("slug")
-    val category = LearnCategory.entries.firstOrNull { it.name == optString("category") } ?: when {
+
+    val category = LearnCategory.entries.firstOrNull {
+        it.name == optString("category")
+    } ?: when {
         "first-period" in slug -> LearnCategory.PERIOD_BASICS
         "mood" in slug || "cramp" in slug -> LearnCategory.BODY_FEELINGS
         "fatigue" in slug || "crav" in slug -> LearnCategory.SELF_CARE
         else -> LearnCategory.MY_CYCLE
     }
-    val text = getString("content").replace(Regex("(?m)^## +"), "").trim()
-    val description = optString("description").takeUnless { isNull("description") || it.isBlank() }
-    val summary = description ?: if ('\n' in text) text.substringBefore('\n') else getString("title")
-    val body = if (description != null) text else text.substringAfter('\n', text).trim()
-    fun httpsLink(key: String) = optString(key).takeIf { it.startsWith("https://", ignoreCase = true) }
+
+    val text = getString("content")
+        .replace(Regex("(?m)^## +"), "")
+        .trim()
+
+    fun httpsLink(key: String) = optString(key).takeIf {
+        it.startsWith("https://", ignoreCase = true)
+    }
+
     return LearnArticle(
-        getString("id"), getString("title"), summary, category, body,
-        sourceUrl = httpsLink("sourceUrl").orEmpty(), imageUrl = httpsLink("imageUrl")
+        id = getString("id"),
+        title = getString("title"),
+        category = category,
+        content = text,
+        sourceUrl = httpsLink("sourceUrl").orEmpty(),
+        imageUrl = httpsLink("imageUrl")
     )
 }
