@@ -1,14 +1,25 @@
 package id.ac.binus.bloommts.ui.screens.auth
 
 import android.app.Application
+import android.util.Log
+import androidx.credentials.ClearCredentialStateRequest
+import androidx.credentials.CredentialManager
+import androidx.credentials.exceptions.ClearCredentialException
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
+import id.ac.binus.bloommts.data.client.ApiError
 import id.ac.binus.bloommts.data.client.VolleyClient
 import id.ac.binus.bloommts.data.repository.RemoteCycleRepository
-import kotlinx.coroutines.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
 sealed interface Session {
@@ -20,6 +31,7 @@ sealed interface Session {
 
 class SessionViewModel(application: Application) : AndroidViewModel(application) {
     private val auth = FirebaseAuth.getInstance()
+    private val credentialManager = CredentialManager.create(application)
     private var accountScope: CoroutineScope? = null
     val session = MutableStateFlow<Session>(Session.Login())
 
@@ -30,13 +42,15 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
     fun connect(googleToken: String? = null) {
         if (session.value == Session.Loading) return
         accountScope?.cancel()
-        val scope = CoroutineScope(viewModelScope.coroutineContext + SupervisorJob(viewModelScope.coroutineContext.job))
+        val scope =
+            CoroutineScope(viewModelScope.coroutineContext + SupervisorJob(viewModelScope.coroutineContext.job))
         accountScope = scope
         session.value = Session.Loading
         scope.launch {
             try {
                 if (googleToken != null) {
-                    auth.signInWithCredential(GoogleAuthProvider.getCredential(googleToken, null)).await()
+                    auth.signInWithCredential(GoogleAuthProvider.getCredential(googleToken, null))
+                        .await()
                 }
                 val user = requireNotNull(auth.currentUser)
                 val client = VolleyClient.getInstance(getApplication())
@@ -50,20 +64,55 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
                 session.value = Session.Ready(repository)
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                if (auth.currentUser == null) loginFailed() else session.value = Session.Unavailable
+            } catch (e: Exception) {
+                when (e) {
+                    is ApiError -> {
+                        Log.e(
+                            "SessionViewModel",
+                            "Backend request failed with HTTP ${e.status}"
+                        )
+                    }
+
+                    else -> {
+                        Log.e(
+                            "SessionViewModel",
+                            "Session loading failed: ${e.javaClass.simpleName}"
+                        )
+                    }
+                }
+
+                if (auth.currentUser == null) {
+                    loginFailed()
+                } else {
+                    session.value = Session.Unavailable
+                }
             }
         }
     }
 
-    fun loginFailed() {
-        session.value = Session.Login("Couldn?t sign in. Check your connection and try again.")
+    private fun loginFailed() {
+        session.value = Session.Login("Couldn't sign in. Check your connection and try again.")
     }
 
     fun logout() {
         accountScope?.cancel()
         accountScope = null
+
         auth.signOut()
         session.value = Session.Login()
+
+        viewModelScope.launch {
+            try {
+                credentialManager.clearCredentialState(
+                    ClearCredentialStateRequest()
+                )
+            } catch (e: ClearCredentialException) {
+                Log.w(
+                    "SessionViewModel",
+                    "Failed to clear credential state: " +
+                            e.javaClass.simpleName
+                )
+            }
+        }
     }
 }

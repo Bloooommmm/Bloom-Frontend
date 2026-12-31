@@ -1,7 +1,6 @@
 package id.ac.binus.bloommts.ui.screens.auth
 
 import android.content.Context
-import android.content.Intent
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.Image
@@ -17,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,27 +34,23 @@ import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import androidx.credentials.exceptions.NoCredentialException
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.GoogleAuthProvider
-import id.ac.binus.bloommts.BuildConfig
 import id.ac.binus.bloommts.R
-import id.ac.binus.bloommts.data.repository.RemoteAuthRepository
 import id.ac.binus.bloommts.ui.components.button.CustomElevatedButton
 import id.ac.binus.bloommts.ui.theme.Border
 import id.ac.binus.bloommts.ui.theme.Surface
 import id.ac.binus.bloommts.ui.theme.TextPrimary
 import id.ac.binus.bloommts.ui.theme.TextSecondary
-import androidx.compose.runtime.LaunchedEffect
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(
-    onLoginClick: () -> Unit,
+    onGoogleTokenReceived: (String) -> Unit,
     error: String? = null,
     modifier: Modifier = Modifier
 ) {
@@ -123,30 +119,63 @@ fun LoginScreen(
 
         CustomElevatedButton(
             onClick = {
-                if (webClientId.isBlank() || webClientId == "YOUR_WEB_CLIENT_ID") {
+                if (webClientId.isBlank() ||
+                    webClientId == "YOUR_WEB_CLIENT_ID"
+                ) {
                     Toast.makeText(
                         context,
-                        "Harap isi WEB_CLIENT_ID di local.properties atau strings.xml",
+                        "Google Sign-In is not configured.",
                         Toast.LENGTH_LONG
                     ).show()
-                    onLoginClick()
+
                     return@CustomElevatedButton
                 }
 
                 isLoading = true
-                performGoogleSignIn(
-                    context = context,
-                    scope = scope,
-                    webClientId = webClientId,
-                    onSuccess = {
+
+                scope.launch {
+                    try {
+                        val idToken = performGoogleSignIn(
+                            context = context,
+                            webClientId = webClientId
+                        )
+
+                        onGoogleTokenReceived(idToken)
+                    } catch (_: GetCredentialCancellationException) {
+                        // The user canceled the sign-in process.
+                    } catch (_: NoCredentialException) {
+                        Toast.makeText(
+                            context,
+                            "No Google account is available.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } catch (_: GoogleIdTokenParsingException) {
+                        Toast.makeText(
+                            context,
+                            "Unable to process your Google account.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } catch (e: GetCredentialException) {
+                        Log.e(
+                            "LoginScreen",
+                            "Google Sign-In failed: ${e.javaClass.simpleName}"
+                        )
+
+                        Toast.makeText(
+                            context,
+                            "Google Sign-In failed. Please try again.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } catch (_: IllegalStateException) {
+                        Toast.makeText(
+                            context,
+                            "Unsupported Google credential.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } finally {
                         isLoading = false
-                        onLoginClick()
-                    },
-                    onError = { message ->
-                        isLoading = false
-                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                     }
-                )
+                }
             },
             enabled = !isLoading,
             modifier = Modifier.fillMaxWidth(),
@@ -187,72 +216,36 @@ fun LoginScreen(
     }
 }
 
-private fun performGoogleSignIn(
+private suspend fun performGoogleSignIn(
     context: Context,
-    scope: CoroutineScope,
-    webClientId: String,
-    onSuccess: () -> Unit,
-    onError: (String) -> Unit
-) {
+    webClientId: String
+): String {
     val credentialManager = CredentialManager.create(context)
-    val googleIdOption = GetGoogleIdOption.Builder()
-        .setFilterByAuthorizedAccounts(false)
-        .setServerClientId(webClientId)
+
+    val googleSignInOption = GetSignInWithGoogleOption
+        .Builder(webClientId)
         .build()
 
     val request = GetCredentialRequest.Builder()
-        .addCredentialOption(googleIdOption)
+        .addCredentialOption(googleSignInOption)
         .build()
 
-    scope.launch {
-        try {
-            val result = credentialManager.getCredential(
-                request = request,
-                context = context
-            )
-            val credential = result.credential
+    val result = credentialManager.getCredential(
+        context = context,
+        request = request
+    )
 
-            if (credential is CustomCredential &&
-                credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-            ) {
-                val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
-                val idToken = googleIdTokenCredential.idToken
-                val firebaseCredential = GoogleAuthProvider.getCredential(idToken, null)
+    val credential = result.credential
 
-                FirebaseAuth.getInstance().signInWithCredential(firebaseCredential)
-                    .addOnCompleteListener { task ->
-                        if (task.isSuccessful) {
-                            val user = FirebaseAuth.getInstance().currentUser
-                            user?.getIdToken(false)?.addOnSuccessListener { tokenResult ->
-                                val token = tokenResult.token
-                                if (token != null) {
-                                    RemoteAuthRepository(context).syncFirebaseToBackend(
-                                        token = token,
-                                        onSuccess = { onSuccess() },
-                                        onError = { onSuccess() }
-                                    )
-                                } else {
-                                    onSuccess()
-                                }
-                            } ?: onSuccess()
-                        } else {
-                            val msg = task.exception?.localizedMessage ?: "Failed to login"
-                            Log.e("LoginScreen", msg)
-                            onError(msg)
-                        }
-                    }
-            } else {
-                onError("Credential isn't recognized")
-            }
-        } catch (e: GoogleIdTokenParsingException) {
-            Log.e("LoginScreen", "Token error: ${e.message}", e)
-            onError("Fail to procced token")
-        } catch (e: GetCredentialException) {
-            Log.e("LoginScreen", "Google sign-in fail: ${e.message}", e)
-            onError("Sign-in canceled or failed")
-        } catch (e: Exception) {
-            Log.e("LoginScreen", "Error: ${e.message}", e)
-            onError("An error occured when login")
-        }
+    if (
+        credential !is CustomCredential ||
+        credential.type !=
+        GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+    ) {
+        error("Unsupported Google credential")
     }
+
+    return GoogleIdTokenCredential
+        .createFrom(credential.data)
+        .idToken
 }
