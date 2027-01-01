@@ -1,7 +1,21 @@
 package id.ac.binus.bloommts
 
-import androidx.compose.ui.test.*
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.printToLog
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.android.gms.tasks.Tasks
@@ -15,7 +29,8 @@ import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class MobileJourneyTest {
-    @get:Rule val ui = createEmptyComposeRule()
+    @get:Rule
+    val ui = createEmptyComposeRule()
 
     private fun find(text: String, partial: Boolean = false): SemanticsNodeInteraction {
         val matcher = hasText(text, substring = partial)
@@ -30,7 +45,8 @@ class MobileJourneyTest {
 
     private fun tap(text: String) = find(text).performClick()
 
-    @Test fun personalizesSavesAndReloads() {
+    @Test
+    fun personalizesSavesAndReloads() {
         assumeTrue(BuildConfig.BLOOM_API_BASE_URL == "http://127.0.0.1:3000")
         val auth = FirebaseAuth.getInstance()
         check(com.google.firebase.FirebaseApp.getInstance().options.projectId == "demo-bloom")
@@ -52,9 +68,12 @@ class MobileJourneyTest {
                 find("Period Day")
                 find("Edit period").performScrollTo().performClick()
                 find("Save as ongoing")
-                ui.onNodeWithTag("period-day-" + java.time.LocalDate.now()).performScrollTo().performClick()
+                ui.onNodeWithTag("period-day-" + java.time.LocalDate.now()).performScrollTo()
+                    .performClick()
                 find("Save period").performScrollTo().performClick()
-                ui.waitUntil(30_000) { ui.onAllNodesWithText("Save period").fetchSemanticsNodes().isEmpty() }
+                ui.waitUntil(30_000) {
+                    ui.onAllNodesWithText("Save period").fetchSemanticsNodes().isEmpty()
+                }
                 find("Add Daily Log").performScrollTo().performClick()
                 find("Daily Log")
                 find("Light").performScrollTo().performClick()
@@ -68,7 +87,7 @@ class MobileJourneyTest {
                 find("Server content", true)
                 find("Server summary")
                 find("Self-Care")
-                find("View Source").performScrollTo().assertIsDisplayed()
+                find("https://example.org/").performScrollTo().assertIsDisplayed()
                 ui.onNodeWithContentDescription("Back").performClick()
                 tap("Me")
                 find(email)
@@ -76,7 +95,9 @@ class MobileJourneyTest {
                 find("Save Changes")
                 ui.onAllNodes(hasSetTextAction()).onFirst().performTextReplacement("River")
                 find("Save Changes").performScrollTo().performClick()
-                ui.waitUntil(30_000) { ui.onAllNodesWithText("Save Changes").fetchSemanticsNodes().isEmpty() }
+                ui.waitUntil(30_000) {
+                    ui.onAllNodesWithText("Save Changes").fetchSemanticsNodes().isEmpty()
+                }
                 find("River")
                 find("Log Out").performScrollTo().performClick()
                 find("Log out?")

@@ -13,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -27,16 +26,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.ac.binus.bloommts.data.model.LearnArticle
 import id.ac.binus.bloommts.data.repository.LearnRepository
-import id.ac.binus.bloommts.ui.components.button.CustomElevatedButton
 import id.ac.binus.bloommts.ui.components.icon.displayName
 import id.ac.binus.bloommts.ui.components.image.ArticleImage
 import id.ac.binus.bloommts.ui.theme.Border
-import id.ac.binus.bloommts.ui.theme.Mint
 import id.ac.binus.bloommts.ui.theme.MintDark
 import id.ac.binus.bloommts.ui.theme.PinkDark
 import id.ac.binus.bloommts.ui.theme.Surface
@@ -185,37 +188,40 @@ private fun ArticleContent(
         )
 
         Text(
-            text = "Source & Reference",
+            text = "References",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = TextPrimary
         )
 
-        CustomElevatedButton(
-            onClick = {
-                sourceError = false
+        Text(
+            text = buildAnnotatedString {
+                withLink(
+                    LinkAnnotation.Url(
+                        url = article.sourceUrl,
+                        styles = TextLinkStyles(
+                            style = SpanStyle(
+                                color = MintDark,
+                                textDecoration = TextDecoration.Underline
+                            )
+                        ),
+                        linkInteractionListener = {
+                            sourceError = false
 
-                try {
-                    uriHandler.openUri(article.sourceUrl)
-                } catch (_: IllegalArgumentException) {
-                    sourceError = true
+                            try {
+                                uriHandler.openUri(article.sourceUrl)
+                            } catch (_: IllegalArgumentException) {
+                                sourceError = true
+                            }
+                        }
+                    )
+                ) {
+                    append(article.sourceUrl)
                 }
             },
-            modifier = Modifier.fillMaxWidth(),
-            backgroundColor = Mint,
-            shadowColor = MintDark,
-            contentColor = Surface,
-            height = 48.dp,
-            shadowDepth = 4.dp
-        ) {
-            Text("View Source")
-
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-        }
+            style = MaterialTheme.typography.bodyMedium,
+            lineHeight = 22.sp
+        )
 
         if (sourceError) {
             Text(
