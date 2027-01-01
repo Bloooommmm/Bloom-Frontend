@@ -1,15 +1,11 @@
 package id.ac.binus.bloommts.ui.components.card
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import id.ac.binus.bloommts.data.model.LearnArticle
 import id.ac.binus.bloommts.ui.components.icon.displayName
 import id.ac.binus.bloommts.ui.components.image.ArticleImage
+import id.ac.binus.bloommts.ui.modifier.pressableDepth
 import id.ac.binus.bloommts.ui.theme.Border
 import id.ac.binus.bloommts.ui.theme.MintDark
 import id.ac.binus.bloommts.ui.theme.Surface
@@ -32,52 +29,48 @@ fun ArticleCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Surface
-        ),
-        border = BorderStroke(1.dp, Border),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 0.dp
-        )
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .pressableDepth(
+                onClick = onClick,
+                backgroundColor = Surface,
+                shadowColor = Border,
+                outlineColor = Border,
+                outlineWidth = 1.dp,
+                shadowDepth = 4.dp,
+                cornerRadius = 20.dp
+            )
+            .padding(16.dp),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = article.category.displayName,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MintDark
-                )
+            Text(
+                text = article.category.displayName,
+                style = MaterialTheme.typography.labelLarge,
+                color = MintDark
+            )
 
-                Text(
-                    text = article.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = TextPrimary,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            ArticleImage(
-                imageUrl = article.imageUrl,
-                category = article.category,
-                modifier = Modifier.size(88.dp),
-                cornerRadius = 16.dp,
-                iconSize = 32.dp
+            Text(
+                text = article.title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
             )
         }
+
+        ArticleImage(
+            imageUrl = article.imageUrl,
+            category = article.category,
+            modifier = Modifier.size(88.dp),
+            cornerRadius = 16.dp,
+            iconSize = 32.dp
+        )
     }
 }
