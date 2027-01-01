@@ -3,8 +3,12 @@ package id.ac.binus.bloommts.ui.navigation
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -17,6 +21,8 @@ import id.ac.binus.bloommts.ui.components.navigation.BottomNavigationBar
 import id.ac.binus.bloommts.ui.screens.calendar.CalendarScreen
 import id.ac.binus.bloommts.ui.screens.learn.ArticleDetailScreen
 import id.ac.binus.bloommts.ui.screens.learn.LearnScreen
+import id.ac.binus.bloommts.ui.screens.learn.LearnViewModel
+import id.ac.binus.bloommts.ui.screens.learn.LearnViewModelFactory
 import id.ac.binus.bloommts.ui.screens.profile.ProfileScreen
 import id.ac.binus.bloommts.ui.screens.today.TodayScreen
 
@@ -28,7 +34,9 @@ fun AppNavigation(
 ) {
     val navController = rememberNavController()
 
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val navBackStackEntry by navController
+        .currentBackStackEntryAsState()
+
     val currentRoute = navBackStackEntry?.destination?.route
 
     val mainRoutes = listOf(
@@ -51,7 +59,6 @@ fun AppNavigation(
             startDestination = Screen.Today.route,
             modifier = Modifier.padding(innerPadding)
         ) {
-
             composable(Screen.Today.route) {
                 TodayScreen(repository)
             }
@@ -61,8 +68,29 @@ fun AppNavigation(
             }
 
             composable(Screen.Learn.route) {
+                val factory = remember(learnRepository) {
+                    LearnViewModelFactory(learnRepository)
+                }
+
+                val learnViewModel: LearnViewModel = viewModel(
+                    factory = factory
+                )
+
+                val uiState by learnViewModel.uiState
+                    .collectAsStateWithLifecycle()
+
+                LaunchedEffect(learnViewModel, learnRepository) {
+                    learnViewModel.updateRepository(
+                        learnRepository
+                    )
+                }
+
                 LearnScreen(
-                    learnRepository = learnRepository,
+                    uiState = uiState,
+                    onSearchQueryChange =
+                        learnViewModel::onSearchQueryChange,
+                    onCategorySelected =
+                        learnViewModel::onCategorySelected,
                     onArticleClick = { articleId ->
                         navController.navigate(
                             Screen.ArticleDetail.createRoute(articleId)
@@ -95,7 +123,10 @@ fun AppNavigation(
             }
 
             composable(Screen.Profile.route) {
-                ProfileScreen(repository = repository, onLogoutClick = onLogout)
+                ProfileScreen(
+                    repository = repository,
+                    onLogoutClick = onLogout
+                )
             }
         }
     }
