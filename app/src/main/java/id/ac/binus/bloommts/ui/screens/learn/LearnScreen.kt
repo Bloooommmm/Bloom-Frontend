@@ -1,5 +1,7 @@
 package id.ac.binus.bloommts.ui.screens.learn
 
+import android.os.Build
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -16,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -43,9 +44,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -253,53 +268,60 @@ private fun CategoryFilterRow(
 
     val scrollState = rememberScrollState()
     val coroutineScope = rememberCoroutineScope()
+    val categoryLayer = rememberGraphicsLayer()
+
+    var viewportCoordinates by remember {
+        mutableStateOf<LayoutCoordinates?>(null)
+    }
+
+    val isRtl = LocalLayoutDirection.current ==
+            LayoutDirection.Rtl
+
+    val edgePadding = with(LocalDensity.current) {
+        56.dp.toPx()
+    }
 
     val showArrows = scrollState.viewportSize > 0 &&
             scrollState.maxValue > 0
+
+    val showLeftArrow = showArrows &&
+            scrollState.canScrollBackward
+
+    val showRightArrow = showArrows &&
+            scrollState.canScrollForward
 
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned {
+                    viewportCoordinates = it
+                },
+            contentAlignment = Alignment.Center
         ) {
-            if (showArrows) {
-                Box(
-                    modifier = Modifier.width(32.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (scrollState.canScrollBackward) {
-                        IconButton(
-                            onClick = {
-                                coroutineScope.launch {
-                                    scrollState.animateScrollBy(
-                                        -scrollState.viewportSize * 0.7f
-                                    )
-                                }
-                            }
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                                contentDescription = "Previous categories",
-                                tint = MintDark,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
             Row(
                 modifier = Modifier
-                    .weight(1f)
+                    .fillMaxWidth()
+                    .drawWithContent {
+                        categoryLayer.record {
+                            this@drawWithContent.drawContent()
+                        }
+
+                        drawLayer(categoryLayer)
+                    }
                     .horizontalScroll(scrollState)
                     .selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 categories.forEach { category ->
                     val isSelected = selectedCategory == category
+
+                    var categoryCoordinates by remember(category) {
+                        mutableStateOf<LayoutCoordinates?>(null)
+                    }
 
                     val containerColor = if (isSelected) {
                         MintLight
@@ -321,9 +343,49 @@ private fun CategoryFilterRow(
 
                     Box(
                         modifier = Modifier
+                            .onGloballyPositioned {
+                                categoryCoordinates = it
+                            }
                             .pressableDepth(
                                 onClick = {
                                     onCategorySelected(category)
+
+                                    val viewport = viewportCoordinates
+                                    val item = categoryCoordinates
+
+                                    if (
+                                        viewport != null &&
+                                        item != null &&
+                                        viewport.isAttached &&
+                                        item.isAttached
+                                    ) {
+                                        val distance = calculateCategoryScrollDistance(
+                                            viewport = viewport,
+                                            item = item,
+                                            startPadding = if (showLeftArrow) {
+                                                edgePadding
+                                            } else {
+                                                0f
+                                            },
+                                            endPadding = if (showRightArrow) {
+                                                edgePadding
+                                            } else {
+                                                0f
+                                            },
+                                            isRtl = isRtl
+                                        )
+
+                                        if (distance != 0f) {
+                                            coroutineScope.launch {
+                                                scrollState.animateScrollBy(
+                                                    value = distance,
+                                                    animationSpec = tween(
+                                                        durationMillis = 220
+                                                    )
+                                                )
+                                            }
+                                        }
+                                    }
                                 },
                                 selected = isSelected,
                                 backgroundColor = containerColor,
@@ -356,32 +418,91 @@ private fun CategoryFilterRow(
                 }
             }
             if (showArrows) {
-                Box(
-                    modifier = Modifier.width(32.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (scrollState.canScrollForward) {
-                        IconButton(
-                            onClick = {
-                                coroutineScope.launch {
-                                    scrollState.animateScrollBy(
-                                        scrollState.viewportSize * 0.7f
-                                    )
-                                }
+                val blurLeft = if (isRtl) {
+                    showRightArrow
+                } else {
+                    showLeftArrow
+                }
+
+                val blurRight = if (isRtl) {
+                    showLeftArrow
+                } else {
+                    showRightArrow
+                }
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .graphicsLayer {
+                                compositingStrategy =
+                                    CompositingStrategy.Offscreen
                             }
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                contentDescription = "Next categories",
-                                tint = MintDark,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
+                            .drawWithContent {
+                                drawContent()
+
+                                val edge = (52.dp.toPx() / size.width)
+                                    .coerceIn(0f, 0.5f)
+
+                                drawRect(
+                                    brush = Brush.horizontalGradient(
+                                        0f to if (blurLeft) {
+                                            Color.Black
+                                        } else {
+                                            Color.Transparent
+                                        },
+                                        edge to Color.Transparent,
+                                        (1f - edge) to Color.Transparent,
+                                        1f to if (blurRight) {
+                                            Color.Black
+                                        } else {
+                                            Color.Transparent
+                                        }
+                                    ),
+                                    blendMode = BlendMode.DstIn
+                                )
+                            }
+                            .blur(5.dp)
+                            .drawBehind {
+                                drawRect(Surface)
+                                drawLayer(categoryLayer)
+                            }
+                    )
+                }
+
+                if (showLeftArrow) {
+                    CategoryScrollArrow(
+                        isPrevious = true,
+                        onClick = {
+                            coroutineScope.launch {
+                                scrollState.animateScrollBy(
+                                    -scrollState.viewportSize * 0.7f
+                                )
+                            }
+                        },
+                        modifier = Modifier.align(
+                            Alignment.CenterStart
+                        )
+                    )
+                }
+
+                if (showRightArrow) {
+                    CategoryScrollArrow(
+                        isPrevious = false,
+                        onClick = {
+                            coroutineScope.launch {
+                                scrollState.animateScrollBy(
+                                    scrollState.viewportSize * 0.7f
+                                )
+                            }
+                        },
+                        modifier = Modifier.align(
+                            Alignment.CenterEnd
+                        )
+                    )
                 }
             }
         }
-
         if (showArrows) {
             CategoryScrollbar(
                 scrollState = scrollState,
@@ -448,4 +569,97 @@ private fun CategoryScrollbar(
             cornerRadius = radius
         )
     }
+}
+
+@Composable
+private fun CategoryScrollArrow(
+    isPrevious: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isRtl = LocalLayoutDirection.current ==
+            LayoutDirection.Rtl
+
+    val isLeft = isPrevious != isRtl
+
+    val gradientColors = listOf(
+        Surface,
+        Surface.copy(alpha = 0.92f),
+        Surface.copy(alpha = 0.45f),
+        Surface.copy(alpha = 0f)
+    )
+
+    Box(
+        modifier = modifier
+            .size(width = 52.dp, height = 48.dp)
+            .background(
+                brush = Brush.horizontalGradient(
+                    colors = if (isLeft) {
+                        gradientColors
+                    } else {
+                        gradientColors.reversed()
+                    }
+                )
+            ),
+        contentAlignment = if (isPrevious) {
+            Alignment.CenterStart
+        } else {
+            Alignment.CenterEnd
+        }
+    ) {
+        IconButton(
+            onClick = onClick,
+            modifier = Modifier.size(48.dp)
+        ) {
+            Icon(
+                imageVector = if (isPrevious) {
+                    Icons.AutoMirrored.Filled.KeyboardArrowLeft
+                } else {
+                    Icons.AutoMirrored.Filled.KeyboardArrowRight
+                },
+                contentDescription = if (isPrevious) {
+                    "Previous categories"
+                } else {
+                    "Next categories"
+                },
+                tint = MintDark,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+    }
+}
+
+private fun calculateCategoryScrollDistance(
+    viewport: LayoutCoordinates,
+    item: LayoutCoordinates,
+    startPadding: Float,
+    endPadding: Float,
+    isRtl: Boolean
+): Float {
+    val itemLeft = viewport.localPositionOf(
+        sourceCoordinates = item,
+        relativeToSource = Offset.Zero
+    ).x
+
+    val itemRight = itemLeft + item.size.width
+
+    val leftLimit = if (isRtl) {
+        endPadding
+    } else {
+        startPadding
+    }
+
+    val rightLimit = viewport.size.width - if (isRtl) {
+        startPadding
+    } else {
+        endPadding
+    }
+
+    val distance = when {
+        itemLeft < leftLimit -> itemLeft - leftLimit
+        itemRight > rightLimit -> itemRight - rightLimit
+        else -> 0f
+    }
+
+    return if (isRtl) -distance else distance
 }
