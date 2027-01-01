@@ -179,7 +179,8 @@ private fun ArticleHeader(article: LearnArticle) {
                 .fillMaxWidth()
                 .aspectRatio(if (hasImage) 16f / 9f else 3f),
             cornerRadius = 24.dp,
-            iconSize = if (hasImage) 64.dp else 52.dp
+            iconSize = if (hasImage) 64.dp else 52.dp,
+            showBorder = true
         )
 
         Text(

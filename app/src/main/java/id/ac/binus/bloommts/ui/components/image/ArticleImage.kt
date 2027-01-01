@@ -1,6 +1,7 @@
 package id.ac.binus.bloommts.ui.components.image
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,6 +20,8 @@ import coil3.compose.AsyncImage
 import id.ac.binus.bloommts.data.model.LearnCategory
 import id.ac.binus.bloommts.ui.components.icon.LearnCategoryIcon
 import id.ac.binus.bloommts.ui.components.icon.backgroundColor
+import id.ac.binus.bloommts.ui.theme.Border
+import id.ac.binus.bloommts.ui.theme.MintLight
 
 @Composable
 fun ArticleImage(
@@ -26,16 +29,35 @@ fun ArticleImage(
     category: LearnCategory,
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 16.dp,
-    iconSize: Dp = 36.dp
+    iconSize: Dp = 36.dp,
+    contentScale: ContentScale = ContentScale.Fit,
+    showBorder: Boolean = false
 ) {
     var imageLoaded by remember(imageUrl) {
         mutableStateOf(false)
     }
 
+    val backgroundColor = if (imageLoaded) {
+        MintLight
+    } else {
+        category.backgroundColor
+    }
+
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(cornerRadius))
-            .background(category.backgroundColor),
+            .background(backgroundColor)
+            .then(
+                if (showBorder && imageLoaded) {
+                    Modifier.border(
+                        width = 1.dp,
+                        color = Border,
+                        shape = RoundedCornerShape(cornerRadius)
+                    )
+                } else {
+                    Modifier
+                }
+            ),
         contentAlignment = Alignment.Center
     ) {
         if (!imageLoaded) {
@@ -49,7 +71,8 @@ fun ArticleImage(
             AsyncImage(
                 model = imageUrl,
                 contentDescription = null,
-                contentScale = ContentScale.Fit,
+                contentScale = contentScale,
+                alignment = Alignment.Center,
                 modifier = Modifier.matchParentSize(),
                 onSuccess = {
                     imageLoaded = true
