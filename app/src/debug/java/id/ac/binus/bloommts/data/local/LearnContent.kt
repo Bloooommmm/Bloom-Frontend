@@ -10,17 +10,13 @@ object LearnContent {
             title = "Getting Ready for Your First Period",
             category = LearnCategory.PERIOD_BASICS,
             content = """
-                Your first period is a natural part of growing up.
-                It is okay to feel curious, nervous, or unsure.
+                Your first period is a natural part of growing up. It is okay to feel curious, nervous, or unsure.
 
-                You can prepare a small period kit with sanitary
-                pads, spare underwear, and a small pouch.
+                You can prepare a small period kit with sanitary pads, spare underwear, and a small pouch.
 
-                If your period starts at school and you do not have
-                a pad, ask a trusted teacher or school nurse for help.
+                If your period starts at school and you do not have a pad, ask a trusted teacher or school nurse for help.
 
-                Remember that everyone experiences their first
-                period differently.
+                Remember that everyone experiences their first period differently.
             """.trimIndent(),
             sourceUrl = "https://www.nhs.uk/conditions/periods/starting-periods/",
             imageUrl = "https://bloom-be.yanzz.dev/assets/lessons/article_first_period_banner.png"
@@ -33,11 +29,9 @@ object LearnContent {
             content = """
                 Take a moment to breathe and find a restroom.
 
-                If you have a pad in your bag, you can use it.
-                Otherwise, ask a teacher or school nurse for one.
+                If you have a pad in your bag, you can use it. Otherwise, ask a teacher or school nurse for one.
 
-                You can also ask a trusted adult for help if you
-                need a change of clothes.
+                You can also ask a trusted adult for help if you need a change of clothes.
 
                 There is nothing to be embarrassed about.
             """.trimIndent(),
@@ -49,17 +43,13 @@ object LearnContent {
             title = "Understanding Period Cramps",
             category = LearnCategory.BODY_FEELINGS,
             content = """
-                Period cramps can happen around the start of
-                your period.
+                Period cramps can happen around the start of your period.
 
-                Gentle activities such as walking may help
-                some people feel more comfortable.
+                Gentle activities such as walking may help some people feel more comfortable.
 
-                You can also try placing a warm water bottle
-                wrapped in a towel on your tummy.
+                You can also try placing a warm water bottle wrapped in a towel on your tummy.
 
-                If your pain is severe or worse than usual,
-                tell a trusted adult and seek medical advice.
+                If your pain is severe or worse than usual, tell a trusted adult and seek medical advice.
             """.trimIndent(),
             sourceUrl = "https://www.nhs.uk/symptoms/period-pain/"
         )
