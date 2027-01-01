@@ -1,4 +1,10 @@
 package id.ac.binus.bloommts.ui.screens.learn
 
-class LearnUiState {
-}
+import id.ac.binus.bloommts.data.model.LearnArticle
+import id.ac.binus.bloommts.data.model.LearnCategory
+
+data class LearnUiState(
+    val searchQuery: String = "",
+    val selectedCategory: LearnCategory? = null,
+    val filteredArticles: List<LearnArticle> = emptyList()
+)
