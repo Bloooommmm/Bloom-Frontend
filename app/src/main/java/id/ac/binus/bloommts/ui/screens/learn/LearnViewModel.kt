@@ -2,113 +2,77 @@ package id.ac.binus.bloommts.ui.screens.learn
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import id.ac.binus.bloommts.data.model.LearnArticle
+import androidx.lifecycle.viewModelScope
 import id.ac.binus.bloommts.data.model.LearnCategory
+import id.ac.binus.bloommts.data.model.LearnDataState
 import id.ac.binus.bloommts.data.repository.LearnRepository
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 class LearnViewModel(
-    initialRepository: LearnRepository,
+    private val repository: LearnRepository,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
+    private val query = savedStateHandle.getStateFlow(SEARCH_QUERY, "")
+    private val categoryName = savedStateHandle.getStateFlow<String?>(SELECTED_CATEGORY, null)
 
-    private var repository = initialRepository
-
-    private val initialQuery =
-        savedStateHandle.get<String>(SEARCH_QUERY).orEmpty()
-
-    private val initialCategory = LearnCategory.entries.firstOrNull {
-        it.name == savedStateHandle.get<String>(SELECTED_CATEGORY)
-    }
-
-    private val _uiState = MutableStateFlow(
-        LearnUiState(
-            searchQuery = initialQuery,
-            selectedCategory = initialCategory,
-            filteredArticles = filterArticles(
-                query = initialQuery,
-                category = initialCategory
-            )
-        )
+    val uiState: StateFlow<LearnUiState> = combine(
+        repository.dataState, query, categoryName
+    ) { data, text, name ->
+        createUiState(data, text, name)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = createUiState(repository.dataState.value, query.value, categoryName.value)
     )
 
-    val uiState: StateFlow<LearnUiState> = _uiState.asStateFlow()
-
-    fun onSearchQueryChange(query: String) {
-        if (query == _uiState.value.searchQuery) {
-            return
-        }
-
-        savedStateHandle[SEARCH_QUERY] = query
-
-        updateArticles(
-            query = query
-        )
+    fun onSearchQueryChange(text: String) {
+        savedStateHandle[SEARCH_QUERY] = text
     }
 
     fun onCategorySelected(category: LearnCategory?) {
-        if (category == _uiState.value.selectedCategory) {
-            return
-        }
-
         savedStateHandle[SELECTED_CATEGORY] = category?.name
-
-        updateArticles(
-            category = category
-        )
     }
 
-    fun updateRepository(newRepository: LearnRepository) {
-        if (repository === newRepository) {
-            return
-        }
-
-        repository = newRepository
-
-        updateArticles()
-    }
-
-    private fun updateArticles(
-        query: String = _uiState.value.searchQuery,
-        category: LearnCategory? = _uiState.value.selectedCategory
-    ) {
-        _uiState.value = LearnUiState(
-            searchQuery = query,
-            selectedCategory = category,
-            filteredArticles = filterArticles(
-                query = query,
-                category = category
-            )
-        )
-    }
-
-    private fun filterArticles(
-        query: String,
-        category: LearnCategory?
-    ): List<LearnArticle> {
-        if (query.isBlank()) {
-            return if (category == null) {
-                repository.getAllArticles()
-            } else {
-                repository.getArticlesByCategory(category)
-            }
-        }
-
-        val searchResults = repository.searchArticles(query)
-
-        return if (category == null) {
-            searchResults
-        } else {
-            searchResults.filter { article ->
-                article.category == category
-            }
-        }
+    fun retry() {
+        viewModelScope.launch { repository.refreshArticles() }
     }
 
     private companion object {
         const val SEARCH_QUERY = "learn_search_query"
         const val SELECTED_CATEGORY = "learn_selected_category"
     }
+}
+
+private val whitespace = Regex("\\s+")
+
+internal fun createUiState(
+    data: LearnDataState,
+    query: String,
+    categoryName: String?
+): LearnUiState {
+    val category = LearnCategory.entries.firstOrNull { it.name == categoryName }
+    val keyword = query.trim().replace(whitespace, " ")
+    val articles = (data as? LearnDataState.Success)?.articles.orEmpty()
+
+    val results = articles.filter { article ->
+        (category == null || article.category == category) &&
+                (keyword.isEmpty() ||
+                        article.title.contains(keyword, ignoreCase = true) ||
+                        article.content.replace(whitespace, " ")
+                            .contains(keyword, ignoreCase = true))
+    }
+
+    return LearnUiState(
+        searchQuery = query,
+        selectedCategory = category,
+        filteredArticles = results,
+        isLoading = data is LearnDataState.Loading,
+        errorMessage = if (data is LearnDataState.Error) {
+            "We couldn't load the articles. Please try again."
+        } else null
+    )
 }

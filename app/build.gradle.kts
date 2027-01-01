@@ -48,6 +48,12 @@ android {
                 .orNull
                 .toBoolean()
 
+            val useMockLearn = localProperties
+                .getProperty("USE_MOCK_LEARN")
+                .toBoolean() && !isE2E
+
+            buildConfigField("boolean", "USE_MOCK_LEARN", useMockLearn.toString())
+
             if (useLocalBackend || isE2E) {
                 buildConfigField(
                     "String",

@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
+import id.ac.binus.bloommts.data.repository.LearnRepository
 import id.ac.binus.bloommts.data.repository.RemoteCycleRepository
 import id.ac.binus.bloommts.ui.navigation.AppNavigation
 import id.ac.binus.bloommts.ui.screens.auth.LoginScreen
@@ -63,7 +64,11 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.safeDrawingPadding()
                     )
 
-                    is Session.Ready -> SignedIn(current.repository, logout)
+                    is Session.Ready -> SignedIn(
+                        current.repository,
+                        current.learnRepository,
+                        logout
+                    )
                 }
             }
         }
@@ -71,15 +76,18 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun SignedIn(repository: RemoteCycleRepository, logout: () -> Unit) {
+private fun SignedIn(
+    repository: RemoteCycleRepository,
+    learnRepository: LearnRepository,
+    logout: () -> Unit
+) {
     val user by repository.profile.collectAsState()
-    val lessons by repository.lessons.collectAsState()
     val saving by repository.saving.collectAsState()
     val failure by repository.failure.collectAsState()
     val profile = user ?: return
     key(profile.id) {
         if (profile.onboardingCompleted) {
-            AppNavigation(repository, lessons, logout)
+            AppNavigation(repository, learnRepository, logout)
         } else {
             val model: PersonalizationViewModel = viewModel(key = "setup-" + profile.id) {
                 PersonalizationViewModel(repository)

@@ -3,7 +3,6 @@ package id.ac.binus.bloommts.ui.navigation
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -79,14 +78,9 @@ fun AppNavigation(
                 val uiState by learnViewModel.uiState
                     .collectAsStateWithLifecycle()
 
-                LaunchedEffect(learnViewModel, learnRepository) {
-                    learnViewModel.updateRepository(
-                        learnRepository
-                    )
-                }
-
                 LearnScreen(
                     uiState = uiState,
+                    onRetry = learnViewModel::retry,
                     onSearchQueryChange =
                         learnViewModel::onSearchQueryChange,
                     onCategorySelected =

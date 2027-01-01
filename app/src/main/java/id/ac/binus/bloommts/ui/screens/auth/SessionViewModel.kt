@@ -11,6 +11,8 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import id.ac.binus.bloommts.data.client.ApiError
 import id.ac.binus.bloommts.data.client.VolleyClient
+import id.ac.binus.bloommts.data.repository.LearnRepository
+import id.ac.binus.bloommts.data.repository.LearnRepositoryProvider
 import id.ac.binus.bloommts.data.repository.RemoteCycleRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -26,7 +28,10 @@ sealed interface Session {
     data class Login(val error: String? = null) : Session
     data object Loading : Session
     data object Unavailable : Session
-    data class Ready(val repository: RemoteCycleRepository) : Session
+    data class Ready(
+        val repository: RemoteCycleRepository,
+        val learnRepository: LearnRepository
+    ) : Session
 }
 
 class SessionViewModel(application: Application) : AndroidViewModel(application) {
@@ -59,9 +64,12 @@ class SessionViewModel(application: Application) : AndroidViewModel(application)
                     requireNotNull(user.getIdToken(refresh).await().token)
                 }
                 val repository = RemoteCycleRepository(client, token, scope)
+                val learnRepository = LearnRepositoryProvider.create(client, token)
+                scope.launch { learnRepository.refreshArticles() }
+
                 repository.load()
                 ensureActive()
-                session.value = Session.Ready(repository)
+                session.value = Session.Ready(repository, learnRepository)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

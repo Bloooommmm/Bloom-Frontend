@@ -17,7 +17,7 @@ class LearnViewModelFactory(
         if (modelClass.isAssignableFrom(LearnViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
             return LearnViewModel(
-                initialRepository = repository,
+                repository = repository,
                 savedStateHandle = extras.createSavedStateHandle()
             ) as T
         }

@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,7 +36,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.ac.binus.bloommts.data.model.LearnArticle
+import id.ac.binus.bloommts.data.model.LearnDataState
 import id.ac.binus.bloommts.data.repository.LearnRepository
 import id.ac.binus.bloommts.ui.components.icon.displayName
 import id.ac.binus.bloommts.ui.components.image.ArticleImage
@@ -45,6 +48,7 @@ import id.ac.binus.bloommts.ui.theme.PinkDark
 import id.ac.binus.bloommts.ui.theme.Surface
 import id.ac.binus.bloommts.ui.theme.TextPrimary
 import id.ac.binus.bloommts.ui.theme.TextSecondary
+import kotlinx.coroutines.launch
 
 @Composable
 fun ArticleDetailScreen(
@@ -52,31 +56,38 @@ fun ArticleDetailScreen(
     learnRepository: LearnRepository,
     onBackClick: () -> Unit
 ) {
-    val article = remember(articleId, learnRepository) {
-        learnRepository.getArticleById(articleId)
-    }
+    val state by learnRepository.dataState.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Surface)
-    ) {
-        ArticleTopBar(
-            onBackClick = onBackClick
-        )
+    Column(modifier = Modifier
+        .fillMaxSize()
+        .background(Surface)) {
+        ArticleTopBar(onBackClick = onBackClick)
 
-        if (article != null) {
-            ArticleContent(
-                article = article,
-                modifier = Modifier.weight(1f)
+        when (val data = state) {
+            LearnDataState.Loading, LearnDataState.Error -> LearnRequestStatus(
+                errorMessage = if (data is LearnDataState.Error) {
+                    "We couldn't load the article. Please try again."
+                } else null,
+                onRetry = { scope.launch { learnRepository.refreshArticles() } },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
             )
-        } else {
-            Text(
-                text = "Article not found.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = TextSecondary,
-                modifier = Modifier.padding(20.dp)
-            )
+
+            is LearnDataState.Success -> {
+                val article = data.articles.firstOrNull { it.id == articleId }
+                if (article != null) {
+                    ArticleContent(article = article, modifier = Modifier.weight(1f))
+                } else {
+                    Text(
+                        text = "Article not found.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = TextSecondary,
+                        modifier = Modifier.padding(20.dp)
+                    )
+                }
+            }
         }
     }
 }
