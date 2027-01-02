@@ -25,7 +25,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import id.ac.binus.bloommts.data.repository.LearnRepository
 import id.ac.binus.bloommts.data.repository.RemoteCycleRepository
 import id.ac.binus.bloommts.ui.navigation.AppNavigation
-import id.ac.binus.bloommts.ui.screens.auth.LoginScreen
+import id.ac.binus.bloommts.ui.screens.auth.GoogleLogin
 import id.ac.binus.bloommts.ui.screens.auth.Session
 import id.ac.binus.bloommts.ui.screens.auth.SessionErrorScreen
 import id.ac.binus.bloommts.ui.screens.auth.SessionViewModel
@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
                 val state by model.session.collectAsState()
                 val logout: () -> Unit = model::logout
                 when (val current = state) {
-                    is Session.Login -> LoginScreen(
+                    is Session.Login -> GoogleLogin(
                         onGoogleTokenReceived = { token ->
                             model.connect(token)
                         },
