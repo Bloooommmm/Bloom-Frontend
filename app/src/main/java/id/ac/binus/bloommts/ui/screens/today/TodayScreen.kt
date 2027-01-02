@@ -1,3 +1,4 @@
+
 package id.ac.binus.bloommts.ui.screens.today
 
 import androidx.compose.foundation.background
@@ -25,9 +26,11 @@ import id.ac.binus.bloommts.data.repository.CycleRepository
 import id.ac.binus.bloommts.ui.components.button.CustomElevatedButton
 import id.ac.binus.bloommts.ui.components.card.CycleStatusCard
 import id.ac.binus.bloommts.ui.components.sheets.PeriodLogBottomSheet
-import id.ac.binus.bloommts.ui.theme.Background
+import id.ac.binus.bloommts.ui.components.today.TodayDateHeader
+import id.ac.binus.bloommts.ui.components.today.TodayDateRow
 import id.ac.binus.bloommts.ui.theme.Pink
 import id.ac.binus.bloommts.ui.theme.PinkDark
+import id.ac.binus.bloommts.ui.theme.Surface
 
 @Composable
 fun TodayScreen(
@@ -46,7 +49,7 @@ fun TodayScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Background)
+            .background(Surface)
             .verticalScroll(rememberScrollState())
             .padding(
                 horizontal = 20.dp,
@@ -54,6 +57,21 @@ fun TodayScreen(
             ),
         verticalArrangement = Arrangement.spacedBy(28.dp)
     ) {
+
+        // Today's Date Header & Date Row
+        Column(
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            TodayDateHeader(
+                date = uiState.today
+            )
+
+            TodayDateRow(
+                today = uiState.today,
+                periods = uiState.periods,
+                usualPeriodLength = uiState.usualPeriodLength
+            )
+        }
 
         // Cycle Status
         CycleStatusCard(
@@ -70,7 +88,7 @@ fun TodayScreen(
             modifier = Modifier.fillMaxWidth(),
             backgroundColor = Pink,
             shadowColor = PinkDark,
-            shadowDepth = 0.dp,
+            shadowDepth = 4.dp,
             contentColor = Color.White
         ) {
             Text(
@@ -79,7 +97,7 @@ fun TodayScreen(
                 } else {
                     "Log Period"
                 },
-                fontSize = 16.sp,
+                fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold
             )
         }

@@ -4,6 +4,7 @@ package id.ac.binus.bloommts.ui.screens.today
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import id.ac.binus.bloommts.data.model.DailyLog
+import id.ac.binus.bloommts.data.model.PeriodRecord
 import id.ac.binus.bloommts.data.repository.CycleRepository
 import id.ac.binus.bloommts.domain.calculator.CycleCalculator
 import id.ac.binus.bloommts.domain.calculator.CycleInfo
@@ -20,8 +21,10 @@ data class TodayUiState(
     val dayStatus: DayStatus = DayStatus.NONE,
     val cycleInfo: CycleInfo? = null,
     val lastPeriodStart: LocalDate? = null,
-    val ongoing: id.ac.binus.bloommts.data.model.PeriodRecord? = null,
-    val todayLog: DailyLog? = null
+    val ongoing: PeriodRecord? = null,
+    val todayLog: DailyLog? = null,
+    val periods: List<PeriodRecord> = emptyList(),
+    val usualPeriodLength: Int? = null
 )
 
 class TodayViewModel(
@@ -53,7 +56,9 @@ class TodayViewModel(
                 ),
                 lastPeriodStart = profile?.lastPeriodStart,
                 ongoing = periods.firstOrNull { it.endDate == null },
-                todayLog = logs[today]
+                todayLog = logs[today],
+                periods = periods,
+                usualPeriodLength = usualPeriodLength
             )
         }.stateIn(
             scope = viewModelScope,

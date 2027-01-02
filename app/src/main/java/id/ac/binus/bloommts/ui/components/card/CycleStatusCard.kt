@@ -33,18 +33,6 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-private val DmSansRegular = FontFamily(
-    Font(R.font.dm_sans_regular)
-)
-
-private val DmSansMedium = FontFamily(
-    Font(R.font.dm_sans_medium)
-)
-
-private val DmSansBold = FontFamily(
-    Font(R.font.dm_sans_bold)
-)
-
 private data class CycleStatusContent(
     val mainText: String,
     val secondaryText: String = "",
@@ -156,7 +144,6 @@ fun CycleStatusCard(
         ) {
             Text(
                 text = today.format(dateFormatter),
-                fontFamily = DmSansMedium,
                 fontWeight = FontWeight.Medium,
                 fontSize = 15.sp,
                 lineHeight = 21.sp,
@@ -167,7 +154,6 @@ fun CycleStatusCard(
             Text(
                 text = content.mainText,
                 modifier = Modifier.padding(top = 22.dp),
-                fontFamily = DmSansBold,
                 fontWeight = FontWeight.Bold,
                 fontSize = if (content.mainText.length > 13) 27.sp else 38.sp,
                 lineHeight = 44.sp,
@@ -178,7 +164,6 @@ fun CycleStatusCard(
             if (content.secondaryText.isNotEmpty()) {
                 Text(
                     text = content.secondaryText,
-                    fontFamily = DmSansRegular,
                     fontWeight = FontWeight.Normal,
                     fontSize = 16.sp,
                     lineHeight = 22.sp,
@@ -190,7 +175,6 @@ fun CycleStatusCard(
             Text(
                 text = content.statusText,
                 modifier = Modifier.padding(top = 18.dp),
-                fontFamily = DmSansMedium,
                 fontWeight = FontWeight.Medium,
                 fontSize = 15.sp,
                 lineHeight = 21.sp,
