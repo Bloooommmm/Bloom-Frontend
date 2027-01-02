@@ -61,7 +61,8 @@ class MobileJourneyTest {
                 tap("Continue")
                 tap("Not yet")
                 tap("Get Started")
-                find("Hello, Sky!", true)
+                tap("Me")
+                find("Sky")
                 tap("Calendar")
                 find("Log period").performScrollTo().performClick()
                 find("Save as ongoing").performScrollTo().performClick()
@@ -107,7 +108,8 @@ class MobileJourneyTest {
             }
             Tasks.await(auth.signInWithEmailAndPassword(email, password), 30, TimeUnit.SECONDS)
             ActivityScenario.launch(MainActivity::class.java).use {
-                find("Hello, River!", true)
+                tap("Me")
+                find("River")
                 tap("Calendar")
                 find("Period Day")
                 find("Calm", true)
