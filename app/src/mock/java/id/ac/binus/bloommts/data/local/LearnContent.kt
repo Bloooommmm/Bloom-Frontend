@@ -18,8 +18,7 @@ object LearnContent {
 
                 Remember that everyone experiences their first period differently.
             """.trimIndent(),
-            sourceUrl = "https://www.nhs.uk/conditions/periods/starting-periods/",
-            imageUrl = "https://bloom-be.yanzz.dev/assets/lessons/article_first_period_banner.png"
+            sourceUrl = "https://www.nhs.uk/conditions/periods/starting-periods/"
         ),
 
         LearnArticle(

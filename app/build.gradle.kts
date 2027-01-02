@@ -42,17 +42,23 @@ android {
         buildConfigField("String", "BASE_URL", "\"${baseUrl.replace("\"", "\\\"")}\"")
     }
 
+    flavorDimensions += "environment"
+    productFlavors {
+        create("mock") {
+            dimension = "environment"
+            applicationIdSuffix = ".mock"
+            versionNameSuffix = "-mock"
+        }
+        create("remote") {
+            dimension = "environment"
+        }
+    }
+
     buildTypes {
         debug {
             val isE2E = providers.gradleProperty("bloomE2E")
                 .orNull
                 .toBoolean()
-
-            val useMockLearn = localProperties
-                .getProperty("USE_MOCK_LEARN")
-                .toBoolean() && !isE2E
-
-            buildConfigField("boolean", "USE_MOCK_LEARN", useMockLearn.toString())
 
             if (useLocalBackend || isE2E) {
                 buildConfigField(
@@ -102,6 +108,18 @@ android {
     }
 }
 
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { variant ->
+        if (("environment" to "mock") in variant.productFlavors) {
+            variant.enable = false
+        }
+    }
+}
+
+tasks.matching { it.name == "processMockDebugGoogleServices" }.configureEach {
+    enabled = false
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
@@ -117,10 +135,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.navigation.compose)
-    implementation(platform("com.google.firebase:firebase-bom:34.6.0"))
-    implementation("com.google.firebase:firebase-auth")
-    implementation("com.google.android.gms:play-services-auth:21.4.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
+    add("remoteImplementation", platform("com.google.firebase:firebase-bom:34.6.0"))
+    add("remoteImplementation", "com.google.firebase:firebase-auth")
+    add("remoteImplementation", "com.google.android.gms:play-services-auth:21.4.0")
+    add("remoteImplementation", "org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
@@ -133,10 +151,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation("com.android.volley:volley:1.2.1")
-    implementation(platform("com.google.firebase:firebase-bom:33.10.0"))
-    implementation("com.google.firebase:firebase-auth")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
-    implementation("androidx.credentials:credentials:1.3.0")
-    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
-    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    add("remoteImplementation", "androidx.credentials:credentials:1.3.0")
+    add("remoteImplementation", "androidx.credentials:credentials-play-services-auth:1.3.0")
+    add("remoteImplementation", "com.google.android.libraries.identity.googleid:googleid:1.1.1")
 }
