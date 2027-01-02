@@ -62,7 +62,7 @@ jobs:
             trap 'rm -f "$BLOOM_CI_DEBUG_KEY"' EXIT
             printf '%s' "$CI_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$BLOOM_CI_DEBUG_KEY"
           fi
-          ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+          ./gradlew --no-daemon :app:testMockDebugUnitTest :app:assembleMockDebug :app:testRemoteDebugUnitTest :app:assembleRemoteDebug
       - name: Name debug APK
         shell: bash
         run: |
@@ -71,8 +71,8 @@ jobs:
           else
             apk_name="Bloom-debug-${GITHUB_SHA}.apk"
           fi
-          cp app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/${apk_name}"
-          echo "APK_PATH=app/build/outputs/apk/debug/${apk_name}" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/remote/debug/app-remote-debug.apk "app/build/outputs/apk/remote/debug/${apk_name}"
+          echo "APK_PATH=app/build/outputs/apk/remote/debug/${apk_name}" >> "$GITHUB_ENV"
       - name: Upload debug APK artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
@@ -134,13 +134,13 @@ jobs:
           printf '%s\n' "$actual_sha1" > android-sha1.txt
           echo "ANDROID_KEYSTORE_PATH=$keystore" >> "$GITHUB_ENV"
       - name: Build signed release APK
-        run: ./gradlew --no-daemon :app:assembleRelease
+        run: ./gradlew --no-daemon :app:assembleRemoteRelease
       - name: Stage release files
         shell: bash
         run: |
           mkdir -p release-files
           version="$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)"
-          cp app/build/outputs/apk/release/app-release.apk "release-files/Bloom-v${version}.apk"
+          cp app/build/outputs/apk/remote/release/app-remote-release.apk "release-files/Bloom-v${version}.apk"
           cp android-sha1.txt release-files/android-sha1.txt
       - name: Upload signed release artifact
         uses: actions/upload-artifact@v4

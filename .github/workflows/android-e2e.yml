@@ -55,7 +55,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           sdkmanager "platforms;android-36"
-          ./gradlew -PbloomE2E=true :app:assembleDebug :app:assembleDebugAndroidTest
+          ./gradlew -PbloomE2E=true :app:assembleRemoteDebug :app:assembleRemoteDebugAndroidTest
       - name: Start isolated Firebase Auth and Bloom API
         working-directory: server
         run: |
@@ -78,7 +78,7 @@ jobs:
           script: |
             adb reverse tcp:3000 tcp:3000
             adb reverse tcp:9099 tcp:9099
-            ./gradlew -PbloomE2E=true connectedDebugAndroidTest || (adb logcat -d -s BloomJourney TestRunner AndroidRuntime | tail -115 && exit 1)
+            ./gradlew -PbloomE2E=true connectedRemoteDebugAndroidTest || (adb logcat -d -s BloomJourney TestRunner AndroidRuntime | tail -115 && exit 1)
       - name: Check persisted state
         run: |
           test "$(psql "$DATABASE_URL" -Atc "SELECT count(*) FROM \"MsUser\" WHERE nickname='River'")" = 1
